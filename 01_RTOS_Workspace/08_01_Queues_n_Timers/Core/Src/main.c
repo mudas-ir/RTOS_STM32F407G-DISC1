@@ -21,7 +21,9 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include <stdio.h>
+#include "FreeRTOS.h"
+#include "task.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -31,7 +33,10 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+#define ORANGE_LED 	LD3_Pin
+#define GREEN_LED	LD4_Pin
+#define RED_LED 	LD5_Pin
+#define BLUE_LED 	LD6_Pin
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -54,7 +59,7 @@ static void MX_GPIO_Init(void);
 static void MX_RTC_Init(void);
 static void MX_USART2_UART_Init(void);
 /* USER CODE BEGIN PFP */
-
+static void Red_LED_Task(void *parameters);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -70,7 +75,8 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-
+	BaseType_t xReturned;
+	TaskHandle_t Red_LED_Task_Handle = NULL;
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -94,7 +100,10 @@ int main(void)
   MX_RTC_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
+  xReturned = xTaskCreate(Red_LED_Task, "Red_LED_Toggle", 200, "Toggle Red LED", 1, &Red_LED_Task_Handle);
+  configASSERT( xReturned == pdPASS );
 
+  vTaskStartScheduler();
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -366,7 +375,14 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
-
+static void Red_LED_Task(void *parameters)
+{
+	while(1)
+	{
+		HAL_GPIO_TogglePin(GPIOD, RED_LED);
+		HAL_Delay(500);
+	}
+}
 /* USER CODE END 4 */
 
 /**
