@@ -21,22 +21,33 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include <stdio.h>
-#include "FreeRTOS.h"
-#include "task.h"
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
 
+TaskHandle_t handle_cmd_task;
+TaskHandle_t handle_menu_task;
+TaskHandle_t handle_print_task;
+TaskHandle_t handle_led_task;
+TaskHandle_t handle_rtc_task;
+
+QueueHandle_t q_data;
+QueueHandle_t q_print;
+
+//	software timer handles
+TimerHandle_t  handle_led_timer[4];
+
+volatile uint8_t user_data;
+
+//	state variable
+state_t curr_state = sMainMenu;
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-#define ORANGE_LED 	LD3_Pin
-#define GREEN_LED	LD4_Pin
-#define RED_LED 	LD5_Pin
-#define BLUE_LED 	LD6_Pin
+
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -59,7 +70,7 @@ static void MX_GPIO_Init(void);
 static void MX_RTC_Init(void);
 static void MX_USART2_UART_Init(void);
 /* USER CODE BEGIN PFP */
-static void Red_LED_Task(void *parameters);
+void led_effect_callback(TimerHandle_t xTimer);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -76,7 +87,8 @@ int main(void)
 
   /* USER CODE BEGIN 1 */
 	BaseType_t xReturned;
-	TaskHandle_t Red_LED_Task_Handle = NULL;
+
+
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -100,8 +112,32 @@ int main(void)
   MX_RTC_Init();
   MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
-  xReturned = xTaskCreate(Red_LED_Task, "Red_LED_Toggle", 200, "Toggle Red LED", 1, &Red_LED_Task_Handle);
+  xReturned = xTaskCreate(menu_task, "menu_task", 250, NULL, 2, &handle_menu_task);
   configASSERT( xReturned == pdPASS );
+
+  xReturned = xTaskCreate(cmd_task, "cmd_task", 250, NULL, 2, &handle_cmd_task);
+  configASSERT( xReturned == pdPASS );
+
+  xReturned = xTaskCreate(print_task, "print_task", 250, NULL, 2, &handle_print_task);
+  configASSERT( xReturned == pdPASS );
+
+  xReturned = xTaskCreate(led_task, "led_task", 250, NULL, 2, &handle_led_task);
+  configASSERT( xReturned == pdPASS );
+
+//  xReturned = xTaskCreate(rtc_task, "rtc_task", 250, NULL, 2, &handle_rtc_task);
+//  configASSERT( xReturned == pdPASS );
+
+  q_data = xQueueCreate(10, sizeof(char));
+  configASSERT( q_data != NULL );
+
+  q_print = xQueueCreate(5, sizeof(size_t));
+  configASSERT( q_print != NULL );
+
+  //	Create Software Timers for LED Effects
+	for(int i = 0 ; i < 4 ; i++)
+		handle_led_timer[i] = xTimerCreate("led_timer", pdMS_TO_TICKS(500), pdTRUE, (void*)(i+1), led_effect_callback);
+
+  HAL_UART_Receive_IT(&huart2, (uint8_t *)&user_data, 1);
 
   vTaskStartScheduler();
   /* USER CODE END 2 */
@@ -375,13 +411,56 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
-static void Red_LED_Task(void *parameters)
+
+void led_effect_callback(TimerHandle_t xTimer)
 {
-	while(1)
+	 int id;
+	 id = ( uint32_t ) pvTimerGetTimerID( xTimer );
+
+	 switch(id)
+	 {
+	 case 1 :
+		 LED_effect1();
+		 break;
+	 case 2:
+		 LED_effect2();
+		 break;
+	 case 3:
+		 LED_effect3();
+		 break;
+	 case 4:
+		 LED_effect4();
+	 }
+
+
+}
+
+/* This function called from UART interrupt handler, hence executes in interrupt context */
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+	if(!xQueueIsQueueFullFromISR(q_data))/*TODO: check : is queue full ? */
 	{
-		HAL_GPIO_TogglePin(GPIOD, RED_LED);
-		HAL_Delay(500);
+		/*Queue is not full */
+		/*TODO: Enqueue data byte */
+		xQueueSendFromISR(q_data, (void *)&user_data, NULL);
 	}
+	else
+	{
+		/*Queue is full */
+		if(user_data == '\n')/*TODO: check, is user_data '\n'? */
+		{
+			/*user_data = '\n' */
+			/*TODO: make sure that last data byte of the queue is '\n' */
+			xQueueOverwriteFromISR(q_data, (void *)&user_data, NULL);
+		}
+	}
+	/*TODO: send notification to command handling task if user_data = '\n' */
+	if(user_data == '\n')
+	{
+		xTaskNotifyFromISR(handle_cmd_task, 0, eNoAction, NULL);
+	}
+	/* TODO: Enable UART data byte reception again in IT mode */
+	HAL_UART_Receive_IT(&huart2, (uint8_t *)&user_data, 1);
 }
 /* USER CODE END 4 */
 

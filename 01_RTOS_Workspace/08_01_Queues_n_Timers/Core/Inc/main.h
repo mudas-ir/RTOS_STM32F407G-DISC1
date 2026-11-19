@@ -31,11 +31,48 @@ extern "C" {
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include <stdio.h>
+#include <string.h>
+#include "FreeRTOS.h"
+#include "task.h"
+#include "queue.h"
+#include "timers.h"
 /* USER CODE END Includes */
 
 /* Exported types ------------------------------------------------------------*/
 /* USER CODE BEGIN ET */
+typedef struct
+{
+	uint8_t payload[10];
+	uint32_t len;
+}command_t;
+
+//	Application Status
+typedef enum
+{
+	sMainMenu = 0,
+	sLedEffect,
+	sRtcMenu,
+	sRtcTimeConfig,
+	sRtcDateConfig,
+	sRtcReport,
+}state_t;
+
+//	state variable
+extern state_t curr_state;
+
+extern TaskHandle_t handle_cmd_task;
+extern TaskHandle_t handle_menu_task;
+extern TaskHandle_t handle_print_task;
+extern TaskHandle_t handle_led_task;
+extern TaskHandle_t handle_rtc_task;
+
+extern QueueHandle_t q_data;
+extern QueueHandle_t q_print;
+
+extern TimerHandle_t  handle_led_timer[4];
+
+extern UART_HandleTypeDef huart2;
 
 /* USER CODE END ET */
 
@@ -53,6 +90,19 @@ extern "C" {
 void Error_Handler(void);
 
 /* USER CODE BEGIN EFP */
+void menu_task	(void *param);
+void led_task	(void *param);
+void rtc_task	(void *param);
+void print_task	(void *param);
+void cmd_task	(void *param);
+
+void led_effect_stop(void);
+void led_effect(int n);
+
+void LED_effect1(void);
+void LED_effect2(void);
+void LED_effect3(void);
+void LED_effect4(void);
 
 /* USER CODE END EFP */
 
@@ -125,7 +175,10 @@ void Error_Handler(void);
 #define MEMS_INT2_GPIO_Port GPIOE
 
 /* USER CODE BEGIN Private defines */
-
+#define LED1  LD4_Pin
+#define LED2  LD3_Pin
+#define LED3  LD5_Pin
+#define LED4  LD6_Pin
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus
