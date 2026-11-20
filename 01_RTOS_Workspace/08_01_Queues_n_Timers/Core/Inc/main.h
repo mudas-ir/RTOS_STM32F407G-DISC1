@@ -71,8 +71,10 @@ extern QueueHandle_t q_data;
 extern QueueHandle_t q_print;
 
 extern TimerHandle_t  handle_led_timer[4];
+extern TimerHandle_t rtc_timer;
 
 extern UART_HandleTypeDef huart2;
+extern RTC_HandleTypeDef hrtc;
 
 /* USER CODE END ET */
 
@@ -103,6 +105,12 @@ void LED_effect1(void);
 void LED_effect2(void);
 void LED_effect3(void);
 void LED_effect4(void);
+
+void show_time_date(void);
+void show_time_date_itm(void);
+void rtc_configure_time(RTC_TimeTypeDef *time);
+void rtc_configure_date(RTC_DateTypeDef *date);
+int  validate_rtc_information(RTC_TimeTypeDef *time , RTC_DateTypeDef *date);
 
 /* USER CODE END EFP */
 

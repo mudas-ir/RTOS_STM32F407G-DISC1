@@ -38,6 +38,7 @@ QueueHandle_t q_print;
 
 //	software timer handles
 TimerHandle_t  handle_led_timer[4];
+TimerHandle_t rtc_timer;
 
 volatile uint8_t user_data;
 
@@ -71,6 +72,7 @@ static void MX_RTC_Init(void);
 static void MX_USART2_UART_Init(void);
 /* USER CODE BEGIN PFP */
 void led_effect_callback(TimerHandle_t xTimer);
+void rtc_report_callback( TimerHandle_t xTimer );
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -124,8 +126,8 @@ int main(void)
   xReturned = xTaskCreate(led_task, "led_task", 250, NULL, 2, &handle_led_task);
   configASSERT( xReturned == pdPASS );
 
-//  xReturned = xTaskCreate(rtc_task, "rtc_task", 250, NULL, 2, &handle_rtc_task);
-//  configASSERT( xReturned == pdPASS );
+  xReturned = xTaskCreate(rtc_task, "rtc_task", 250, NULL, 2, &handle_rtc_task);
+  configASSERT( xReturned == pdPASS );
 
   q_data = xQueueCreate(10, sizeof(char));
   configASSERT( q_data != NULL );
@@ -136,6 +138,8 @@ int main(void)
   //	Create Software Timers for LED Effects
 	for(int i = 0 ; i < 4 ; i++)
 		handle_led_timer[i] = xTimerCreate("led_timer", pdMS_TO_TICKS(500), pdTRUE, (void*)(i+1), led_effect_callback);
+
+	rtc_timer = xTimerCreate ("rtc_report_timer",pdMS_TO_TICKS(1000),pdTRUE,NULL,rtc_report_callback);
 
   HAL_UART_Receive_IT(&huart2, (uint8_t *)&user_data, 1);
 
@@ -412,6 +416,11 @@ static void MX_GPIO_Init(void)
 
 /* USER CODE BEGIN 4 */
 
+void rtc_report_callback( TimerHandle_t xTimer )
+{
+	 show_time_date_itm();
+}
+
 void led_effect_callback(TimerHandle_t xTimer)
 {
 	 int id;
@@ -431,13 +440,13 @@ void led_effect_callback(TimerHandle_t xTimer)
 	 case 4:
 		 LED_effect4();
 	 }
-
-
 }
 
 /* This function called from UART interrupt handler, hence executes in interrupt context */
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
+	for(int32_t i = 0; i < 4000; i++);
+
 	if(!xQueueIsQueueFullFromISR(q_data))/*TODO: check : is queue full ? */
 	{
 		/*Queue is not full */
