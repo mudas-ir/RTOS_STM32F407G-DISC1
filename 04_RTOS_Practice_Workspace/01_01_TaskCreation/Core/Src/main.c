@@ -46,9 +46,6 @@
 /* USER CODE BEGIN PV */
 TaskHandle_t Task1Handler = NULL;
 TaskHandle_t Task2Handler = NULL;
-
-volatile uint32_t task1_counter = 0;
-volatile uint32_t task2_counter = 0;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -94,7 +91,7 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   /* USER CODE BEGIN 2 */
-  xReturned = xTaskCreate(Task1, "Task 1", 100, NULL, 1, &Task1Handler);
+  xReturned = xTaskCreate(Task1, "Task 1", 100, NULL, 2, &Task1Handler);
   configASSERT(xReturned == pdPASS);
 
   xReturned = xTaskCreate(Task2, "Task 2", 100, NULL, 2, &Task2Handler);
@@ -307,19 +304,22 @@ static void Task1(void *para)
 {
 	while(1)
 	{
-		task1_counter++;
-		printf("task1_counter: %ld\n",task1_counter);
+		HAL_GPIO_TogglePin(LD4_GPIO_Port, LD4_Pin);
+		vTaskDelay(pdMS_TO_TICKS(500));
 	}
 }
 static void Task2(void *para)
 {
 	while(1)
 	{
-		task2_counter++;
-		printf("task2_counter: %ld\n",task2_counter);
-		vTaskDelay(pdMS_TO_TICKS(10));
+		HAL_GPIO_TogglePin(LD3_GPIO_Port, LD3_Pin);
+		vTaskDelay(pdMS_TO_TICKS(1000));
 	}
 }
+//void vApplicationIdleHook(void)
+//{
+//
+//}
 /* USER CODE END 4 */
 
 /**
