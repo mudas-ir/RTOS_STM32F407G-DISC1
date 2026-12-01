@@ -328,7 +328,8 @@ static void MX_GPIO_Init(void)
 			//printf("%s\n",(char *)parameters);
 			snprintf(msg,100,"%s\n", (char*)parameters);
 			SEGGER_SYSVIEW_PrintfTarget(msg);
-			taskYIELD();
+			vTaskDelay(pdMS_TO_TICKS(500));
+			//taskYIELD();
 		}
 	}
 
@@ -341,7 +342,8 @@ static void MX_GPIO_Init(void)
 			//printf("%s\n",(char *)parameters);
 			snprintf(msg,100,"%s\n", (char*)parameters);
 			SEGGER_SYSVIEW_PrintfTarget(msg);
-			taskYIELD();
+			vTaskDelay(pdMS_TO_TICKS(1000));
+			//taskYIELD();
 		}
 	}
 /* USER CODE END 4 */
