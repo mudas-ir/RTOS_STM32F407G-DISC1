@@ -94,7 +94,7 @@ int main(void)
   /* USER CODE BEGIN 2 */
 
   //****************************************************** below code is for SEGGER
-  DWT_CTRL |= (1 << 0);		//	Enable the CYCCNT counter.
+  DWT_CTRL |= (1 << 0);		//	Enable the CYCCNT counter, to take time stamp for segger.
   SEGGER_SYSVIEW_Conf();	//	Config SEGGER
   SEGGER_SYSVIEW_Start();	//	Start recording event's
   //****************************************************** above code is for SEGGER
@@ -310,18 +310,22 @@ static void MX_GPIO_Init(void)
 /* USER CODE BEGIN 4 */
 static void Task1(void *para)
 {
+	TickType_t PreviousWakeTime = xTaskGetTickCount();
 	while(1)
 	{
 		HAL_GPIO_TogglePin(LD4_GPIO_Port, LD4_Pin);
-		vTaskDelay(pdMS_TO_TICKS(500));
+		//vTaskDelay(pdMS_TO_TICKS(5));
+		vTaskDelayUntil(&PreviousWakeTime,pdMS_TO_TICKS(1000));
 	}
 }
 static void Task2(void *para)
 {
+	TickType_t PreviousWakeTime = xTaskGetTickCount();
 	while(1)
 	{
 		HAL_GPIO_TogglePin(LD3_GPIO_Port, LD3_Pin);
-		vTaskDelay(pdMS_TO_TICKS(1000));
+		//vTaskDelay(pdMS_TO_TICKS(500));
+		vTaskDelayUntil(&PreviousWakeTime,pdMS_TO_TICKS(500));
 	}
 }
 //void vApplicationIdleHook(void)
