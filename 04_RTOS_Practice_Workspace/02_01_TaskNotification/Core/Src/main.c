@@ -21,6 +21,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include <stdio.h>
 #include "FreeRTOS.h"
 #include "task.h"
 /* USER CODE END Includes */
@@ -32,25 +33,33 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+//#define SEGGER
 
+#define ORANGE_LED	LD3_Pin
+#define GREEN_LED	LD4_Pin
+#define RED_LED		LD5_Pin
+#define BLUE_LED	LD6_Pin
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
 /* USER CODE BEGIN PM */
-
+//	This macro is used to Enable the Counter to take Time Stamp, This is used by SEGGER
+#define DWT_CTRL	(*(volatile uint32_t*)0xE0001000)
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
+TaskHandle_t Task1Handler = NULL;
+TaskHandle_t Task2Handler = NULL;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 /* USER CODE BEGIN PFP */
-
+static void Task1(void *para);
+static void Task2(void *para);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -66,7 +75,7 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-
+	BaseType_t xReturn;
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -88,6 +97,21 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   /* USER CODE BEGIN 2 */
+  //****************************************************** below code is for SEGGER
+#ifdef SEGGER
+  DWT_CTRL |= (1 << 0);		//	Enable the CYCCNT counter, to take time stamp for segger.
+  SEGGER_SYSVIEW_Conf();	//	Config SEGGER
+  SEGGER_SYSVIEW_Start();	//	Start recording event's
+#endif
+  //****************************************************** above code is for SEGGER
+
+  xReturn = xTaskCreate(Task1, "Sender", 100, NULL, 2, &Task1Handler);
+  configASSERT(xReturn == pdPASS);
+
+  xReturn = xTaskCreate(Task2, "Receiver", 100, NULL, 2, &Task2Handler);
+  configASSERT(xReturn == pdPASS);
+
+  vTaskStartScheduler();
 
   /* USER CODE END 2 */
 
@@ -291,7 +315,28 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+static void Task1(void *para)
+{
+	TickType_t PreviousWakeTime = xTaskGetTickCount();
+	while(1)
+	{
+		vTaskDelayUntil(&PreviousWakeTime,pdMS_TO_TICKS(1000));
+		xTaskNotify(Task2Handler, 1, eIncrement);
+	}
+}
+static void Task2(void *para)
+{
+	BaseType_t xReturn;
+	uint32_t ulNotifiedValue;
+	while(1)
+	{
+		xReturn = xTaskNotifyWait(0, 0, &ulNotifiedValue, portMAX_DELAY);
+		configASSERT(xReturn == pdTRUE);
+		HAL_GPIO_TogglePin(GPIOD, GREEN_LED);
+		printf("Notification value: %ld\n",ulNotifiedValue);
 
+	}
+}
 /* USER CODE END 4 */
 
 /**
