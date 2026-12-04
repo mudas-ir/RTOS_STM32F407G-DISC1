@@ -73,7 +73,9 @@ void HAL_MspInit(void)
   /* System interrupt init*/
 
   /* USER CODE BEGIN MspInit 1 */
+#ifdef USE_SEGGER
   vInitPrioGroupValue();
+#endif
   /* USER CODE END MspInit 1 */
 }
 

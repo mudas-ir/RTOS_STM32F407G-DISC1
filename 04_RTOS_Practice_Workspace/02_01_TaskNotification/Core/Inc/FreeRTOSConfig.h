@@ -89,8 +89,10 @@ to exclude the API function. */
 #define INCLUDE_vTaskDelay				1
 
 //	***************** below used by SEGGER ********************
+#ifdef USE_SEGGER
 #define INCLUDE_xTaskGetIdleTaskHandle	1
 #define INCLUDE_pxTaskGetStackStart		1
+#endif
 //	***************** above used by SEGGER ********************
 
 /* Cortex-M specific definitions. */
@@ -129,7 +131,9 @@ standard names. */
 #define xPortSysTickHandler SysTick_Handler
 
 //	***************** below used by SEGGER ********************
-//#include "SEGGER_SYSVIEW_FreeRTOS.h"
+#ifdef USE_SEGGER
+#include "SEGGER_SYSVIEW_FreeRTOS.h"
+#endif
 //	***************** above used by SEGGER ********************
 
 #endif /* FREERTOS_CONFIG_H */
