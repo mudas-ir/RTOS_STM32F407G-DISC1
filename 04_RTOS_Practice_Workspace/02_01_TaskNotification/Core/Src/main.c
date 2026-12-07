@@ -22,6 +22,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
+#include <inttypes.h>
 #include "FreeRTOS.h"
 #include "task.h"
 /* USER CODE END Includes */
@@ -33,12 +34,14 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-//#define SEGGER
-
 #define ORANGE_LED	LD3_Pin
 #define GREEN_LED	LD4_Pin
 #define RED_LED		LD5_Pin
 #define BLUE_LED	LD6_Pin
+
+#define TEMP_EVENT    (1 << 0)
+#define BUTTON_EVENT  (1 << 1)
+#define UART_EVENT    (1 << 2)
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -83,7 +86,7 @@ int main(void)
   /* MCU Configuration--------------------------------------------------------*/
 
   /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
-  HAL_Init();
+		HAL_Init();
 
   /* USER CODE BEGIN Init */
 
@@ -319,11 +322,14 @@ static void MX_GPIO_Init(void)
 /* USER CODE BEGIN 4 */
 static void Task1(void *para)
 {
-	TickType_t PreviousWakeTime = xTaskGetTickCount();
 	while(1)
 	{
-		vTaskDelayUntil(&PreviousWakeTime,pdMS_TO_TICKS(1000));
-		xTaskNotify(Task2Handler, 1, eIncrement);
+		vTaskDelay(pdMS_TO_TICKS(1000));
+		xTaskNotify(Task2Handler, TEMP_EVENT, eSetBits);
+		vTaskDelay(pdMS_TO_TICKS(2000));
+		xTaskNotify(Task2Handler, BUTTON_EVENT, eSetBits);
+		vTaskDelay(pdMS_TO_TICKS(3000));
+		xTaskNotify(Task2Handler, UART_EVENT, eSetBits);
 	}
 }
 static void Task2(void *para)
@@ -332,11 +338,23 @@ static void Task2(void *para)
 	uint32_t ulNotifiedValue;
 	while(1)
 	{
-		xReturn = xTaskNotifyWait(0, 0, &ulNotifiedValue, portMAX_DELAY);
+		xReturn = xTaskNotifyWait(0, 0xFFFFFFFF, &ulNotifiedValue, portMAX_DELAY);
 		configASSERT(xReturn == pdTRUE);
-		HAL_GPIO_TogglePin(GPIOD, GREEN_LED);
-		printf("Notification value: %ld\n",ulNotifiedValue);
+		//printf("Notification value: %ld\n",ulNotifiedValue);
+		printf("Notification value: %" PRIu32 "\n", ulNotifiedValue);
 
+		if((ulNotifiedValue & TEMP_EVENT) != 0U)
+		{
+			HAL_GPIO_TogglePin(GPIOD, GREEN_LED);
+		}
+		if((ulNotifiedValue & BUTTON_EVENT) != 0U)
+		{
+			HAL_GPIO_TogglePin(GPIOD, ORANGE_LED);
+		}
+		if((ulNotifiedValue & UART_EVENT) != 0U)
+		{
+			HAL_GPIO_TogglePin(GPIOD, RED_LED);
+		}
 	}
 }
 /* USER CODE END 4 */
