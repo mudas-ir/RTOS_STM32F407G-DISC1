@@ -2,7 +2,8 @@
 <cdtprojectproperties>
   <section name="org.eclipse.cdt.internal.ui.wizards.settingswizards.IncludePaths">
     <language id="org.eclipse.cdt.core.assembly" name="s,S">
-      <includepath>C:\Mudassir\RTOS_STM32F407G-DISC1\04_RTOS_Practice_Workspace\Common\Third_Party\SEGGER\Config</includepath>
+      <includepath workspace_path="true">/${ProjName}/Common/Third_Party/SEGGER/Config</includepath>
+      <includepath workspace_path="true">/${ProjName}/Common/Third_Party/SEGGER/SEGGER</includepath>
     </language>
     <language id="org.eclipse.cdt.core.gcc" name="C Source File">
       <includepath>Core/Inc</includepath>
@@ -10,11 +11,11 @@
       <includepath>Drivers/STM32F4xx_HAL_Driver/Inc/Legacy</includepath>
       <includepath>Drivers/CMSIS/Device/ST/STM32F4xx/Include</includepath>
       <includepath>Drivers/CMSIS/Include</includepath>
-      <includepath>C:\Mudassir\RTOS_STM32F407G-DISC1\04_RTOS_Practice_Workspace\Common\Third_Party\FreeRTOS\include</includepath>
-      <includepath>C:\Mudassir\RTOS_STM32F407G-DISC1\04_RTOS_Practice_Workspace\Common\Third_Party\FreeRTOS\portable\GCC\ARM_CM4F</includepath>
-      <includepath>C:\Mudassir\RTOS_STM32F407G-DISC1\04_RTOS_Practice_Workspace\Common\Third_Party\SEGGER\Config</includepath>
-      <includepath>C:\Mudassir\RTOS_STM32F407G-DISC1\04_RTOS_Practice_Workspace\Common\Third_Party\SEGGER\OS</includepath>
-      <includepath>C:\Mudassir\RTOS_STM32F407G-DISC1\04_RTOS_Practice_Workspace\Common\Third_Party\SEGGER\SEGGER</includepath>
+      <includepath workspace_path="true">/${ProjName}/Common/Third_Party/FreeRTOS/include</includepath>
+      <includepath workspace_path="true">/${ProjName}/Common/Third_Party/FreeRTOS/portable/GCC/ARM_CM4F</includepath>
+      <includepath workspace_path="true">/${ProjName}/Common/Third_Party/SEGGER/Config</includepath>
+      <includepath workspace_path="true">/${ProjName}/Common/Third_Party/SEGGER/OS</includepath>
+      <includepath workspace_path="true">/${ProjName}/Common/Third_Party/SEGGER/SEGGER</includepath>
     </language>
     <language name="Object File"/>
   </section>
