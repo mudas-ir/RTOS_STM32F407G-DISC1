@@ -207,9 +207,9 @@ void vPortEndScheduler( void ) PRIVILEGED_FUNCTION;
                                     uint32_t ulStackDepth ) PRIVILEGED_FUNCTION;
 #endif
 
-
+#ifdef USE_SEGGER
 void vInitPrioGroupValue(void);
-
+#endif
 /* *INDENT-OFF* */
 #ifdef __cplusplus
     }

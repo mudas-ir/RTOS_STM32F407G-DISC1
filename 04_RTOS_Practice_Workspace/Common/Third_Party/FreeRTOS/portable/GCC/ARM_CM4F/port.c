@@ -398,7 +398,7 @@ BaseType_t xPortStartScheduler( void )
 }
 /*-----------------------------------------------------------*/
 
-
+#ifdef USE_SEGGER
 void vInitPrioGroupValue(void)
 {
     /* configMAX_SYSCALL_INTERRUPT_PRIORITY must not be set to 0.
@@ -474,7 +474,7 @@ void vInitPrioGroupValue(void)
         }
     #endif /* conifgASSERT_DEFINED */
 }
-
+#endif
 void vPortEndScheduler( void )
 {
     /* Not implemented in ports where there is nothing to return to.
@@ -576,19 +576,25 @@ void xPortSysTickHandler( void )
      * save and then restore the interrupt mask value as its value is already
      * known. */
     portDISABLE_INTERRUPTS();
+#ifdef USE_SEGGER
 	traceISR_ENTER();
+#endif
     {
         /* Increment the RTOS tick. */
         if( xTaskIncrementTick() != pdFALSE )
         {
+		#ifdef USE_SEGGER
 			traceISR_EXIT_TO_SCHEDULER();
+		#endif
             /* A context switch is required.  Context switching is performed in
              * the PendSV interrupt.  Pend the PendSV interrupt. */
             portNVIC_INT_CTRL_REG = portNVIC_PENDSVSET_BIT;
+		#ifdef USE_SEGGER
         }
 		else
 		{
 			traceISR_EXIT();
+		#endif
 		}
     }
     portENABLE_INTERRUPTS();

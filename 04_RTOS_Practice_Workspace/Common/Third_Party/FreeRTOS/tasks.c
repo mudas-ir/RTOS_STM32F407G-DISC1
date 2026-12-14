@@ -221,7 +221,7 @@
     taskRECORD_READY_PRIORITY( ( pxTCB )->uxPriority );                                                \
     vListInsertEnd( &( pxReadyTasksLists[ ( pxTCB )->uxPriority ] ), &( ( pxTCB )->xStateListItem ) ); \
     tracePOST_MOVED_TASK_TO_READY_STATE( pxTCB )
-
+#ifdef USE_SEGGER
 /*
  * Place the task represented by pxTCB which has been in a ready list before
  * into the appropriate ready list for the task.
@@ -232,6 +232,7 @@
 	taskRECORD_READY_PRIORITY( ( pxTCB )->uxPriority );												\
 	vListInsertEnd( &( pxReadyTasksLists[ ( pxTCB )->uxPriority ] ), &( ( pxTCB )->xStateListItem ) ); \
 	tracePOST_MOVED_TASK_TO_READY_STATE( pxTCB )
+#endif
 /*-----------------------------------------------------------*/
 
 /*
@@ -1684,8 +1685,11 @@ static void prvAddNewTaskToReadyList( TCB_t * pxNewTCB )
                     {
                         mtCOVERAGE_TEST_MARKER();
                     }
-
+#ifdef USE_SEGGER
 					prvReaddTaskToReadyList( pxTCB );
+#else
+					prvAddTaskToReadyList( pxTCB );
+#endif
                 }
                 else
                 {
@@ -1746,7 +1750,9 @@ static void prvAddNewTaskToReadyList( TCB_t * pxNewTCB )
             {
                 mtCOVERAGE_TEST_MARKER();
             }
+			#ifdef USE_SEGGER
 			traceMOVED_TASK_TO_SUSPENDED_LIST(pxTCB);
+			#endif
             vListInsertEnd( &xSuspendedTaskList, &( pxTCB->xStateListItem ) );
 
             #if ( configUSE_TASK_NOTIFICATIONS == 1 )
@@ -3937,7 +3943,7 @@ static void prvCheckTasksWaitingTermination( void )
 
 #endif /* INCLUDE_uxTaskGetStackHighWaterMark */
 /*-----------------------------------------------------------*/
-
+#ifdef USE_SEGGER
 #if (INCLUDE_pxTaskGetStackStart == 1)
 	uint8_t* pxTaskGetStackStart( TaskHandle_t xTask)
 	{
@@ -3951,7 +3957,7 @@ static void prvCheckTasksWaitingTermination( void )
 
 #endif /* INCLUDE_pxTaskGetStackStart */
 /*-----------------------------------------------------------*/
-
+#endif
 #if ( INCLUDE_vTaskDelete == 1 )
 
     static void prvDeleteTCB( TCB_t * pxTCB )
@@ -4123,7 +4129,11 @@ static void prvResetNextTaskUnblockTime( void )
 
                     /* Inherit the priority before being moved into the new list. */
                     pxMutexHolderTCB->uxPriority = pxCurrentTCB->uxPriority;
+					#ifdef USE_SEGGER
                     prvReaddTaskToReadyList( pxMutexHolderTCB );
+					#else
+					prvAddTaskToReadyList( pxMutexHolderTCB );
+					#endif
                 }
                 else
                 {
@@ -4213,8 +4223,11 @@ static void prvResetNextTaskUnblockTime( void )
                      * any other purpose if this task is running, and it must be
                      * running to give back the mutex. */
                     listSET_LIST_ITEM_VALUE( &( pxTCB->xEventListItem ), ( TickType_t ) configMAX_PRIORITIES - ( TickType_t ) pxTCB->uxPriority ); /*lint !e961 MISRA exception as the casts are only redundant for some ports. */
-                    prvReaddTaskToReadyList( pxTCB );
-
+                    #ifdef USE_SEGGER
+					prvReaddTaskToReadyList( pxTCB );
+					#else
+					prvAddTaskToReadyList( pxTCB );
+					#endif
                     /* Return true to indicate that a context switch is required.
                      * This is only actually required in the corner case whereby
                      * multiple mutexes were held and the mutexes were given back
@@ -4747,7 +4760,11 @@ TickType_t uxTaskResetEventItemValue( void )
 
         taskENTER_CRITICAL();
         {
+#ifdef USE_SEGGER
             traceTASK_NOTIFY_TAKE(  );
+#else
+			traceTASK_NOTIFY_TAKE( uxIndexToWait );
+#endif
             ulReturn = pxCurrentTCB->ulNotifiedValue[ uxIndexToWait ];
 
             if( ulReturn != 0UL )
@@ -4826,8 +4843,11 @@ TickType_t uxTaskResetEventItemValue( void )
 
         taskENTER_CRITICAL();
         {
+#ifdef USE_SEGGER
             traceTASK_NOTIFY_WAIT(  );
-
+#else
+			traceTASK_NOTIFY_WAIT( uxIndexToWait );
+#endif
             if( pulNotificationValue != NULL )
             {
                 /* Output the current notification value, which may or may not
@@ -4932,8 +4952,11 @@ TickType_t uxTaskResetEventItemValue( void )
 
                     break;
             }
-
+#ifdef USE_SEGGER
             traceTASK_NOTIFY(  );
+#else
+			traceTASK_NOTIFY( uxIndexToNotify );
+#endif
 
             /* If the task is in the blocked state specifically to wait for a
              * notification then unblock it now. */
@@ -5074,9 +5097,11 @@ TickType_t uxTaskResetEventItemValue( void )
                     configASSERT( xTickCount == ( TickType_t ) 0 );
                     break;
             }
-
+#ifdef USE_SEGGER
             traceTASK_NOTIFY_FROM_ISR(  );
-
+#else
+			traceTASK_NOTIFY_FROM_ISR( uxIndexToNotify );
+#endif
             /* If the task is in the blocked state specifically to wait for a
              * notification then unblock it now. */
             if( ucOriginalNotifyState == taskWAITING_NOTIFICATION )
@@ -5165,8 +5190,11 @@ TickType_t uxTaskResetEventItemValue( void )
             /* 'Giving' is equivalent to incrementing a count in a counting
              * semaphore. */
             ( pxTCB->ulNotifiedValue[ uxIndexToNotify ] )++;
-
+#ifdef USE_SEGGER
             traceTASK_NOTIFY_GIVE_FROM_ISR(  );
+#else
+			traceTASK_NOTIFY_GIVE_FROM_ISR( uxIndexToNotify );
+#endif
 
             /* If the task is in the blocked state specifically to wait for a
              * notification then unblock it now. */
@@ -5320,7 +5348,9 @@ static void prvAddCurrentTaskToDelayedList( TickType_t xTicksToWait,
                 /* Add the task to the suspended task list instead of a delayed task
                  * list to ensure it is not woken by a timing event.  It will block
                  * indefinitely. */
+#ifdef USE_SEGGER
 				traceMOVED_TASK_TO_SUSPENDED_LIST(pxCurrentTCB);
+#endif
                 vListInsertEnd( &xSuspendedTaskList, &( pxCurrentTCB->xStateListItem ) );
             }
             else
@@ -5337,14 +5367,18 @@ static void prvAddCurrentTaskToDelayedList( TickType_t xTicksToWait,
                 {
                     /* Wake time has overflowed.  Place this item in the overflow
                      * list. */
+#ifdef USE_SEGGER
 					traceMOVED_TASK_TO_OVERFLOW_DELAYED_LIST();
+#endif					
                     vListInsert( pxOverflowDelayedTaskList, &( pxCurrentTCB->xStateListItem ) );
                 }
                 else
                 {
                     /* The wake time has not overflowed, so the current block list
                      * is used. */
+#ifdef USE_SEGGER					 
 					traceMOVED_TASK_TO_DELAYED_LIST();
+#endif					
                     vListInsert( pxDelayedTaskList, &( pxCurrentTCB->xStateListItem ) );
 
                     /* If the task entering the blocked state was placed at the
@@ -5374,13 +5408,17 @@ static void prvAddCurrentTaskToDelayedList( TickType_t xTicksToWait,
             if( xTimeToWake < xConstTickCount )
             {
                 /* Wake time has overflowed.  Place this item in the overflow list. */
+	#ifdef USE_SEGGER
 				traceMOVED_TASK_TO_OVERFLOW_DELAYED_LIST();
+	#endif
                 vListInsert( pxOverflowDelayedTaskList, &( pxCurrentTCB->xStateListItem ) );
             }
             else
             {
                 /* The wake time has not overflowed, so the current block list is used. */
+#ifdef USE_SEGGER
 				traceMOVED_TASK_TO_DELAYED_LIST();
+#endif				
                 vListInsert( pxDelayedTaskList, &( pxCurrentTCB->xStateListItem ) );
 
                 /* If the task entering the blocked state was placed at the head of the

@@ -38,8 +38,10 @@
 
 /* Private macro -------------------------------------------------------------*/
 /* USER CODE BEGIN PM */
+#ifdef USE_SEGGER
 //	This macro is used to Enable the Counter to take Time Stamp, This is used by SEGGER
 #define DWT_CTRL	(*(volatile uint32_t*)0xE0001000)
+#endif
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
@@ -93,11 +95,13 @@ int main(void)
   MX_GPIO_Init();
   /* USER CODE BEGIN 2 */
 
+#ifdef USE_SEGGER
   //****************************************************** below code is for SEGGER
   DWT_CTRL |= (1 << 0);		//	Enable the CYCCNT counter, to take time stamp for segger.
   SEGGER_SYSVIEW_Conf();	//	Config SEGGER
   SEGGER_SYSVIEW_Start();	//	Start recording event's
   //****************************************************** above code is for SEGGER
+#endif
 
   xReturned = xTaskCreate(Task1, "Task 1", 100, NULL, 2, &Task1Handler);
   configASSERT(xReturned == pdPASS);
