@@ -32,6 +32,7 @@ extern "C" {
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
+#include <string.h>
 #include "FreeRTOS.h"
 #include "task.h"
 #include "queue.h"
@@ -39,6 +40,18 @@ extern "C" {
 
 /* Exported types ------------------------------------------------------------*/
 /* USER CODE BEGIN ET */
+
+//	Task Handlers
+extern TaskHandle_t menuTaskHandler;
+extern TaskHandle_t cmdTaskHandler;
+extern TaskHandle_t printTaskHandler;
+extern TaskHandle_t ledTaskHandler;
+
+extern UART_HandleTypeDef huart3;
+
+extern QueueHandle_t printScreen;
+
+extern volatile uint8_t userData;
 
 /* USER CODE END ET */
 
@@ -56,7 +69,16 @@ extern "C" {
 void Error_Handler(void);
 
 /* USER CODE BEGIN EFP */
+extern void menuTask(void *para);
+extern void cmdTask(void *para);
+extern void ledTask(void *para);
+extern void printTask(void *para);
 
+extern void LED_Pattern01(void);
+extern void LED_Pattern02(void);
+extern void LED_Pattern03(void);
+extern void LED_Pattern04(void);
+extern void LED_Pattern05(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
@@ -128,7 +150,10 @@ void Error_Handler(void);
 #define MEMS_INT2_GPIO_Port GPIOE
 
 /* USER CODE BEGIN Private defines */
-
+#define	ORANGE_LED	LD3_Pin
+#define	GREEN_LED	LD4_Pin
+#define	RED_LED		LD5_Pin
+#define	BLUE_LED	LD6_Pin
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus

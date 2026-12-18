@@ -72,7 +72,7 @@ static void MX_RTC_Init(void);
 static void MX_USART2_UART_Init(void);
 /* USER CODE BEGIN PFP */
 void led_effect_callback(TimerHandle_t xTimer);
-void rtc_report_callback( TimerHandle_t xTimer );
+void rtc_report_callback(TimerHandle_t xTimer);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/

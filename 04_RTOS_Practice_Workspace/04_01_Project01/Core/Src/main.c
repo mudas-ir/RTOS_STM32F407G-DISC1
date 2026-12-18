@@ -40,14 +40,24 @@
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
+UART_HandleTypeDef huart3;
 
 /* USER CODE BEGIN PV */
+TaskHandle_t menuTaskHandler  = NULL;
+TaskHandle_t cmdTaskHandler   = NULL;
+TaskHandle_t printTaskHandler = NULL;
+TaskHandle_t ledTaskHandler   = NULL;
 
+QueueHandle_t printScreen;
+QueueHandle_t inputData;
+
+volatile uint8_t userData;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
+static void MX_USART3_UART_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -65,7 +75,7 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-
+	BaseType_t xReturn;
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -86,8 +96,29 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+  MX_USART3_UART_Init();
   /* USER CODE BEGIN 2 */
+  xReturn = xTaskCreate(menuTask, "menu task", 111, NULL, 2, &menuTaskHandler);
+  configASSERT(xReturn == pdPASS);
 
+  xReturn = xTaskCreate(cmdTask, "command task", 111, NULL, 2, &cmdTaskHandler);
+  configASSERT(xReturn == pdPASS);
+
+  xReturn = xTaskCreate(ledTask, "LED task", 111, NULL, 2, &ledTaskHandler);
+  configASSERT(xReturn == pdPASS);
+
+  xReturn = xTaskCreate(printTask, "print task", 111, NULL, 2, &printTaskHandler);
+  configASSERT(xReturn == pdPASS);
+
+  printScreen = xQueueCreate(10, sizeof(const char *));
+  configASSERT(printScreen != NULL);
+
+  inputData = xQueueCreate(10, sizeof(size_t));
+  configASSERT(inputData != NULL);
+
+  HAL_UART_Receive_IT(&huart3, (uint8_t *)&userData, 1);
+
+  vTaskStartScheduler();
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -145,6 +176,39 @@ void SystemClock_Config(void)
   {
     Error_Handler();
   }
+}
+
+/**
+  * @brief USART3 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_USART3_UART_Init(void)
+{
+
+  /* USER CODE BEGIN USART3_Init 0 */
+
+  /* USER CODE END USART3_Init 0 */
+
+  /* USER CODE BEGIN USART3_Init 1 */
+
+  /* USER CODE END USART3_Init 1 */
+  huart3.Instance = USART3;
+  huart3.Init.BaudRate = 115200;
+  huart3.Init.WordLength = UART_WORDLENGTH_8B;
+  huart3.Init.StopBits = UART_STOPBITS_1;
+  huart3.Init.Parity = UART_PARITY_NONE;
+  huart3.Init.Mode = UART_MODE_TX_RX;
+  huart3.Init.HwFlowCtl = UART_HWCONTROL_NONE;
+  huart3.Init.OverSampling = UART_OVERSAMPLING_16;
+  if (HAL_UART_Init(&huart3) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN USART3_Init 2 */
+
+  /* USER CODE END USART3_Init 2 */
+
 }
 
 /**
@@ -290,7 +354,30 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
-
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+	if(!xQueueIsQueueFullFromISR(inputData))	//	check : is queue full ?
+	{
+		//	If Queue is not full
+		xQueueSendFromISR(inputData, (void *)&userData, NULL);	//	Enqueue data byte
+	}
+	else
+	{
+		//	If Queue is full
+		if(userData == '\n')	//	check, is user_data '\n'?
+		{
+			// If user_data = '\n'
+			xQueueOverwriteFromISR(inputData, (void *)&userData, NULL);	//	make sure that last data byte of the queue is '\n'
+		}
+	}
+	//	Send notification to command handling task if user enters a new line character i.e '\n'
+	if(userData == '\n')
+	{
+		xTaskNotifyFromISR(cmdTaskHandler, 0, eNoAction, NULL);
+	}
+	//	Enable UART data byte reception again in IT mode
+	HAL_UART_Receive_IT(&huart3, (uint8_t *)&userData, 1);
+}
 /* USER CODE END 4 */
 
 /**
